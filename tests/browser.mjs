@@ -122,8 +122,8 @@ try {
       const radios = [...document.querySelectorAll('input[name="output-format"]')].map((input) => input.value + (input.checked ? '*' : ''));
       const accept = document.querySelector('#file-input').accept;
       const button = document.querySelector('#convert-btn').textContent;
-      if (!accept.includes('.azw3') || !accept.includes('.epub') || !accept.includes('.mobi')) return 'FAIL accept ' + accept;
-      if (radios.join(',') !== 'azw3*,epub,mobi') return 'FAIL radios ' + radios.join(',');
+      if (!accept.includes('.azw3') || !accept.includes('.epub') || !accept.includes('.mobi') || !accept.includes('.pdf')) return 'FAIL accept ' + accept;
+      if (radios.join(',') !== 'azw3*,epub,mobi,pdf') return 'FAIL radios ' + radios.join(',');
       if (button !== 'Convert to AZW3') return 'FAIL button ' + button;
       document.querySelector('input[value="mobi"]').click();
       const after = document.querySelector('#convert-btn').textContent;
@@ -131,6 +131,9 @@ try {
       document.querySelector('input[value="epub"]').click();
       const epub = document.querySelector('#convert-btn').textContent;
       if (epub !== 'Convert to EPUB') return 'FAIL after epub ' + epub;
+      document.querySelector('input[value="pdf"]').click();
+      const pdf = document.querySelector('#convert-btn').textContent;
+      if (pdf !== 'Convert to PDF') return 'FAIL after pdf ' + pdf;
       return 'PASS ' + radios.join(',');
     })()`,
     'ui',

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Convert EPUB, MOBI, AZW3, CBZ, and CBR files to AZW3, EPUB, or MOBI in your browser. Bulk conversion, no uploads, files never leave your device.">
-  <title>ebook_converter — EPUB, MOBI, AZW3, CBZ &amp; CBR to AZW3, EPUB, or MOBI</title>
+  <meta name="description" content="Convert EPUB, MOBI, AZW3, PDF, CBZ, and CBR files to AZW3, EPUB, MOBI, or PDF in your browser. Bulk conversion, no uploads, files never leave your device.">
+  <title>ebook_converter — EPUB, PDF, MOBI, AZW3, CBZ &amp; CBR</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232a221c'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' fill='%23e8b86d'%3E3%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
   <!-- Google tag (gtag.js) -->
@@ -22,7 +22,7 @@
     <header class="masthead">
       <p class="kicker">Ebook conversion</p>
       <h1>ebook_converter</h1>
-      <p class="lede">Drop EPUB, MOBI, AZW3, CBZ, or CBR files and convert them to AZW3, EPUB, or MOBI on this device. Nothing is uploaded. Bulk queues are welcome.</p>
+      <p class="lede">Drop EPUB, MOBI, AZW3, PDF, CBZ, or CBR files and convert them to AZW3, EPUB, MOBI, or PDF on this device. Nothing is uploaded. Bulk queues are welcome.</p>
       <p class="app-version" id="app-version" hidden></p>
     </header>
 
@@ -46,6 +46,10 @@
           <input type="radio" name="output-format" value="mobi">
           <span class="format-label">MOBI <small>Older Kindles</small></span>
         </label>
+        <label class="format-option">
+          <input type="radio" name="output-format" value="pdf">
+          <span class="format-label">PDF <small>Print and share</small></span>
+        </label>
       </div>
     </fieldset>
 
@@ -55,11 +59,11 @@
       tabindex="0"
       role="button"
       aria-controls="queue"
-      aria-label="Add EPUB, MOBI, AZW3, CBZ, or CBR files">
+      aria-label="Add EPUB, MOBI, AZW3, PDF, CBZ, or CBR files">
       <input
         id="file-input"
         type="file"
-        accept=".epub,.mobi,.prc,.azw,.azw3,.cbz,.cbr,application/epub+zip,application/x-mobipocket-ebook,application/vnd.amazon.ebook,application/x-mobi8-ebook,application/vnd.comicbook+zip,application/vnd.comicbook-rar,application/x-cbz,application/x-cbr"
+        accept=".epub,.mobi,.prc,.azw,.azw3,.pdf,.cbz,.cbr,application/epub+zip,application/pdf,application/x-mobipocket-ebook,application/vnd.amazon.ebook,application/x-mobi8-ebook,application/vnd.comicbook+zip,application/vnd.comicbook-rar,application/x-cbz,application/x-cbr"
         multiple
         hidden>
       <div class="dropzone-mark" aria-hidden="true">
@@ -70,7 +74,7 @@
         </svg>
       </div>
       <p class="dropzone-title">Drop ebooks or comics here</p>
-      <p class="dropzone-hint">or <span class="browse">browse</span> — EPUB, MOBI, PRC, AZW, AZW3, CBZ, CBR. Several at once is fine.</p>
+      <p class="dropzone-hint">or <span class="browse">browse</span> — EPUB, MOBI, PRC, AZW, AZW3, PDF, CBZ, CBR. Several at once is fine.</p>
     </section>
 
     <section class="queue-wrap" id="queue-wrap" hidden>
@@ -96,11 +100,11 @@
       </article>
       <article>
         <h3>DRM will fail</h3>
-        <p>Amazon-encrypted Kindle files, Adobe DRM EPUBs, and password-protected comics cannot be converted. DRM-free AZW3, EPUB, MOBI, CBZ, and CBR can.</p>
+        <p>Amazon-encrypted Kindle files, Adobe DRM EPUBs, password-protected comics, and locked PDFs cannot be converted. DRM-free AZW3, EPUB, MOBI, PDF, CBZ, and CBR can.</p>
       </article>
       <article>
         <h3>Where the files go</h3>
-        <p>Copy <code>.azw3</code> or <code>.mobi</code> into a Kindle documents folder. <code>.epub</code> opens in most other reading apps. MOBI keeps the cover, chapters, and pictures; it does not keep fixed layout or embedded fonts.</p>
+        <p>Copy <code>.azw3</code> or <code>.mobi</code> into a Kindle documents folder. <code>.epub</code> opens in most other reading apps. <code>.pdf</code> is a reflowed document you can print or share. MOBI and PDF keep the cover, chapters, and pictures; they do not keep fixed layout or embedded fonts. Scanned PDFs need a text layer — there is no OCR.</p>
       </article>
     </aside>
 
@@ -117,6 +121,10 @@
         (GPL-3.0)
         · Comics:
         <a href="https://github.com/ofk/libarchive-wasm">libarchive</a>
+        · PDF:
+        <a href="https://github.com/mozilla/pdf.js">PDF.js</a>
+        and
+        <a href="https://github.com/Hopding/pdf-lib">pdf-lib</a>
       </p>
     </footer>
   </div>

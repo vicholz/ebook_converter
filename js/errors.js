@@ -10,6 +10,12 @@ export function friendlyConvertError(err) {
   if (/password-protected CBZ|password-protected comics|archive is encrypted/i.test(raw)) {
     return raw;
   }
+  if (/password-protected PDF|no password given|needs a password/i.test(raw)) {
+    return 'This PDF is password-protected. Only unlocked PDFs can be converted.';
+  }
+  if (/no extractable text|does not run OCR/i.test(raw)) {
+    return raw;
+  }
   if (/format not supported as output/i.test(raw)) {
     return 'That output format is not available for this file.';
   }
