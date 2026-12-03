@@ -22,9 +22,16 @@ export const OUTPUT_FORMATS = {
     mime: 'application/x-mobipocket-ebook',
     blurb: 'Older Kindles',
   },
+  pdf: {
+    id: 'pdf',
+    label: 'PDF',
+    extension: 'pdf',
+    mime: 'application/pdf',
+    blurb: 'Print and share',
+  },
 };
 
-export const OUTPUT_FORMAT_IDS = ['azw3', 'epub', 'mobi'];
+export const OUTPUT_FORMAT_IDS = ['azw3', 'epub', 'mobi', 'pdf'];
 
 export const FORMAT_BY_EXT = {
   epub: 'epub',
@@ -34,9 +41,10 @@ export const FORMAT_BY_EXT = {
   azw3: 'azw3',
   cbz: 'cbz',
   cbr: 'cbr',
+  pdf: 'pdf',
 };
 
-export const ACCEPTED_INPUT_LABEL = 'EPUB, MOBI, PRC, AZW, AZW3, CBZ, or CBR';
+export const ACCEPTED_INPUT_LABEL = 'EPUB, MOBI, PRC, AZW, AZW3, PDF, CBZ, or CBR';
 
 export function isOutputFormat(value) {
   return Object.prototype.hasOwnProperty.call(OUTPUT_FORMATS, value);

@@ -7,17 +7,26 @@
 <body>
 <pre id="result">running</pre>
 <script type="module">
+import { PDFDocument, StandardFonts } from '../vendor/pdf-lib/pdf-lib.esm.js';
 import { convertBook, initConverter } from '../js/convert.js';
 import { buildZipBytes } from '../js/zip.js';
 
 const out = document.querySelector('#result');
 
 function markerJpeg(text) {
+  const base = Uint8Array.from(atob(
+    '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
+  ), (char) => char.charCodeAt(0));
   const comment = new TextEncoder().encode(text);
-  const bytes = new Uint8Array(4 + 2 + comment.length + 2);
-  bytes.set([0xff, 0xd8, 0xff, 0xfe, (comment.length + 2) >> 8, (comment.length + 2) & 255], 0);
+  const bytes = new Uint8Array(base.length + comment.length + 4);
+  bytes[0] = 0xff;
+  bytes[1] = 0xd8;
+  bytes[2] = 0xff;
+  bytes[3] = 0xfe;
+  bytes[4] = (comment.length + 2) >> 8;
+  bytes[5] = (comment.length + 2) & 255;
   bytes.set(comment, 6);
-  bytes.set([0xff, 0xd9], 6 + comment.length);
+  bytes.set(base.subarray(2), 6 + comment.length);
   return bytes;
 }
 
@@ -48,6 +57,89 @@ try {
   const azw3 = await convertBook(cbz, 'cbz', 'azw3', { name: 'harbor.cbz' });
   const epub = await convertBook(cbz, 'cbz', 'epub', { name: 'harbor.cbz' });
   const mobi = await convertBook(cbz, 'cbz', 'mobi', { name: 'harbor.cbz' });
+  const pdf = await convertBook(cbz, 'cbz', 'pdf', { name: 'harbor.cbz' });
+  const textDoc = await PDFDocument.create();
+  textDoc.setTitle('Probe Harbor');
+  textDoc.setAuthor('Ada Kindle');
+  const bold = await textDoc.embedFont(StandardFonts.TimesRomanBold);
+  const body = await textDoc.embedFont(StandardFonts.TimesRoman);
+  const textPage = textDoc.addPage();
+  textPage.drawText('Arrival', { x: 72, y: 720, size: 22, font: bold });
+  textPage.drawText('Chapter one unique phrase ALPHA-QUILL', { x: 72, y: 680, size: 12, font: body });
+  const textPdf = await textDoc.save();
+  const fromPdf = await convertBook(textPdf, 'pdf', 'epub', { name: 'probe.pdf' });
+  const workerEpub = await new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('../js/worker.js', import.meta.url), { type: 'module' });
+    worker.postMessage({ type: 'init' });
+    let last = 'init sent';
+    const timer = setTimeout(() => {
+      worker.terminate();
+      reject(new Error(`worker timed out after ${last}`));
+    }, 20000);
+    worker.onmessage = (event) => {
+      const msg = event.data || {};
+      last = msg.type || 'message';
+      if (msg.type === 'progress' && msg.message) last = msg.message;
+      if (msg.type === 'ready') {
+        try {
+          const copy = new Uint8Array(textPdf);
+          worker.postMessage(
+            { type: 'convert', id: 1, from: 'pdf', to: 'epub', name: 'probe.pdf', bytes: copy },
+            [copy.buffer],
+          );
+          last = 'convert sent';
+        } catch (err) {
+          clearTimeout(timer);
+          worker.terminate();
+          reject(err);
+        }
+      } else if (msg.type === 'done') {
+        clearTimeout(timer);
+        worker.terminate();
+        resolve(new Uint8Array(msg.bytes));
+      } else if (msg.type === 'error') {
+        clearTimeout(timer);
+        worker.terminate();
+        reject(new Error(msg.message || 'worker conversion failed'));
+      }
+    };
+    worker.onerror = (event) => {
+      clearTimeout(timer);
+      worker.terminate();
+      reject(new Error(event.message || `worker failed after ${last}`));
+    };
+  });
+  const workerPdf = await new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('../js/worker.js', import.meta.url), { type: 'module' });
+    worker.postMessage({ type: 'init' });
+    const timer = setTimeout(() => {
+      worker.terminate();
+      reject(new Error('cbz worker timed out'));
+    }, 20000);
+    worker.onmessage = (event) => {
+      const msg = event.data || {};
+      if (msg.type === 'ready') {
+        const copy = cbz.slice();
+        worker.postMessage(
+          { type: 'convert', id: 2, from: 'cbz', to: 'pdf', name: 'harbor.cbz', bytes: copy },
+          [copy.buffer],
+        );
+      } else if (msg.type === 'done') {
+        clearTimeout(timer);
+        worker.terminate();
+        resolve(new Uint8Array(msg.bytes));
+      } else if (msg.type === 'error') {
+        clearTimeout(timer);
+        worker.terminate();
+        reject(new Error(msg.message || 'cbz worker failed'));
+      }
+    };
+    worker.onerror = (event) => {
+      clearTimeout(timer);
+      worker.terminate();
+      reject(new Error(event.message || 'cbz worker failed to load'));
+    };
+  });
   const checks = [
     ['azw3 magic', includes(azw3.bytes, 'BOOKMOBI')],
     ['azw3 cover', includes(azw3.bytes, 'COMIC-COVER-MARKER')],
@@ -63,6 +155,16 @@ try {
     ['mobi cover', includes(mobi.bytes, 'COMIC-COVER-MARKER')],
     ['mobi page', includes(mobi.bytes, 'COMIC-PAGE-MARKER')],
     ['mobi not cbz', !includes(mobi.bytes.subarray(0, 4), 'PK')],
+    ['pdf magic', pdf.bytes[0] === 0x25 && includes(pdf.bytes, '%PDF')],
+    ['pdf eof', includes(pdf.bytes, '%%EOF')],
+    ['pdf cover', includes(pdf.bytes, 'COMIC-COVER-MARKER')],
+    ['pdf page', includes(pdf.bytes, 'COMIC-PAGE-MARKER')],
+    ['pdf pages', pdf.info && pdf.info.pages === 2],
+    ['pdf input phrase', includes(fromPdf.bytes, 'ALPHA-QUILL')],
+    ['pdf input title', fromPdf.info && fromPdf.info.title === 'Probe Harbor'],
+    ['pdf input author', fromPdf.info && fromPdf.info.authors && fromPdf.info.authors[0] === 'Ada Kindle'],
+    ['worker pdf epub', includes(workerEpub, 'ALPHA-QUILL')],
+    ['worker cbz pdf', includes(workerPdf, 'COMIC-COVER-MARKER') && workerPdf[0] === 0x25],
   ];
   const failed = checks.filter((item) => !item[1]).map((item) => item[0]);
   out.textContent = failed.length ? `FAIL ${failed.join(', ')}` : 'PASS';

@@ -4,8 +4,10 @@ import { ensureAzw3Cover } from './cover.js';
 import { friendlyConvertError } from './errors.js';
 import { isOutputFormat } from './formats.js';
 import { epubToMobi } from './mobi.js';
+import { pdfToEpub, readPdfInfo } from './pdfin.js';
+import { epubToPdf } from './pdfout.js';
 
-const SOURCES = new Set(['epub', 'mobi', 'azw3', 'cbz', 'cbr']);
+const SOURCES = new Set(['epub', 'mobi', 'azw3', 'cbz', 'cbr', 'pdf']);
 
 export async function initConverter() {
   await init();
@@ -60,7 +62,7 @@ function copyBytes(bytes) {
 
 async function convertInner(input, from, to, options) {
   if (!SOURCES.has(from)) throw new Error('This file is not a supported ebook or comic.');
-  if (!isOutputFormat(to)) throw new Error('Choose AZW3, EPUB, or MOBI.');
+  if (!isOutputFormat(to)) throw new Error('Choose AZW3, EPUB, MOBI, or PDF.');
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (!bytes.byteLength) throw new Error('This file is empty.');
 
@@ -84,6 +86,19 @@ async function convertInner(input, from, to, options) {
     if (to === 'epub') return { bytes: copyBytes(source), info: comicInfo };
   }
 
+  if (from === 'pdf') {
+    if (to === 'pdf') {
+      const info = await readPdfInfo(bytes);
+      return { bytes: copyBytes(bytes), info };
+    }
+    notify(`Reading ${name}…`);
+    const pdf = await pdfToEpub(bytes, { filename: name, onProgress: notify });
+    source = pdf.bytes;
+    sourceFormat = 'epub';
+    comicInfo = pdf.info;
+    if (to === 'epub') return { bytes: copyBytes(source), info: comicInfo };
+  }
+
   if (to === 'epub' && from === 'epub') {
     return { bytes: copyBytes(bytes), info: safeInfo(bytes, 'epub') };
   }
@@ -101,6 +116,13 @@ async function convertInner(input, from, to, options) {
     return { bytes: copyBytes(output), info: mergeInfo(safeInfo(output, 'epub'), comicInfo) };
   }
 
+  if (to === 'pdf') {
+    notify(`Converting ${name} to PDF…`);
+    const epubBytes = sourceFormat === 'epub' ? source : bokoConvert(source, sourceFormat, 'epub');
+    const output = await epubToPdf(epubBytes);
+    return { bytes: copyBytes(output.bytes), info: mergeInfo(output.info, comicInfo) };
+  }
+
   notify(`Converting ${name} to MOBI…`);
   const epubBytes = sourceFormat === 'epub' ? source : bokoConvert(source, sourceFormat, 'epub');
   const output = await epubToMobi(epubBytes);
@@ -108,8 +130,8 @@ async function convertInner(input, from, to, options) {
 }
 
 /**
- * Convert one book in the browser. `from` is epub, mobi, azw3, cbz, or cbr.
- * `to` is azw3, epub, or mobi.
+ * Convert one book in the browser. `from` is epub, mobi, azw3, pdf, cbz, or cbr.
+ * `to` is azw3, epub, mobi, or pdf.
  * @param {Uint8Array} bytes
  * @param {string} from
  * @param {string} to

@@ -117,7 +117,7 @@ test('EPUB, AZW3, and MOBI conversions keep text, cover, pictures, and chapters'
 
 test('empty and unknown targets fail before writing a file', async () => {
   await assert.rejects(() => convertBook(new Uint8Array(), 'epub', 'azw3'), /empty/);
-  await assert.rejects(() => convertBook(Uint8Array.of(1, 2, 3), 'epub', 'kfx'), /AZW3, EPUB, or MOBI/);
+  await assert.rejects(() => convertBook(Uint8Array.of(1, 2, 3), 'epub', 'kfx'), /AZW3, EPUB, MOBI, or PDF/);
 });
 
 function markerJpeg(text) {
